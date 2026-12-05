@@ -67,7 +67,7 @@ test('Google API identity and CSRF are verified before quota or provider calls',
  let reservations=0,providers=0;const previous=globalThis.fetch;
  globalThis.fetch=async url=>{
   if(isGoogleCerts(url))return Response.json({keys:[jwk]});
-  assert.match(String(url),/^https:\/\/generativelanguage.googleapis.com\//);providers++;
+  assertGoogleProvider(url);providers++;
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({title:'Steel ring',description:'Steel ring',bullets:['Steel'],claims:[]})}]}}]});
  };
  try{
@@ -90,4 +90,14 @@ test('Google signing-key mock accepts only its configured certificate endpoint',
  assert.equal(isGoogleCerts('https://www.googleapis.com/oauth2/v3/certs'), true);
  assert.equal(isGoogleCerts('https://www.googleapis.com/other'), false);
  assert.equal(isGoogleCerts('https://example.test/oauth2/v3/certs'), false);
+});
+
+function assertGoogleProvider(url) {
+ assert.equal(String(url), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent');
+}
+
+test('Session provider mock checks the full HTTPS endpoint', () => {
+ assertGoogleProvider('https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent');
+ assert.throws(() => assertGoogleProvider('http://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent'));
+ assert.throws(() => assertGoogleProvider('https://example.test/'));
 });
