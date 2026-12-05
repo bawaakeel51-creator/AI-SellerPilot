@@ -4,10 +4,19 @@ on:
   push:
     branches: [main]
     paths:
-      - 'backend/**'
+      # Worker entry point, imported modules, Wrangler config and studio build inputs.
+      # Keep this list in sync when adding a deployed module or asset.
+      - 'backend/worker.mjs'
+      - 'backend/google-session.mjs'
+      - 'backend/google-auth.mjs'
+      - 'backend/validation.mjs'
+      - 'backend/wrangler.toml'
+      - 'backend/build-studio.mjs'
+      - 'backend/login.html'
+      - 'backend/login.js'
+      - 'backend/studio-session.js'
       - 'listing.html'
       - 'listing.js'
-      - '.github/workflows/deploy-worker.yml'
 permissions:
   contents: read
 concurrency:
