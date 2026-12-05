@@ -66,7 +66,7 @@ test('Google API identity and CSRF are verified before quota or provider calls',
  const session=await (await handleGoogleAuth(req('/auth/session',{headers:{cookie}}),env)).json();
  let reservations=0,providers=0;const previous=globalThis.fetch;
  globalThis.fetch=async url=>{
-  if(String(url).startsWith('https://www.googleapis.com'))return Response.json({keys:[jwk]});
+  if(isGoogleCerts(url))return Response.json({keys:[jwk]});
   assert.match(String(url),/^https:\/\/generativelanguage.googleapis.com\//);providers++;
   return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({title:'Steel ring',description:'Steel ring',bullets:['Steel'],claims:[]})}]}}]});
  };
@@ -80,4 +80,14 @@ test('Google API identity and CSRF are verified before quota or provider calls',
   const good=await worker.fetch(req('/v1/listings/generate',{method:'POST',body,headers}),e);assert.equal(good.status,200);assert.equal((await good.json()).reviewRequired,true);assert.equal(reservations,1);assert.equal(providers,1);
   assert.equal((await worker.fetch(req('/v1/listings/generate',{method:'POST',body:{...body,userId:'admin'},headers}),e)).status,400);assert.equal(reservations,1);
  }finally{globalThis.fetch=previous;}
+});
+
+function isGoogleCerts(url) {
+ return String(url) === 'https://www.googleapis.com/oauth2/v3/certs';
+}
+
+test('Google signing-key mock accepts only its configured certificate endpoint', () => {
+ assert.equal(isGoogleCerts('https://www.googleapis.com/oauth2/v3/certs'), true);
+ assert.equal(isGoogleCerts('https://www.googleapis.com/other'), false);
+ assert.equal(isGoogleCerts('https://example.test/oauth2/v3/certs'), false);
 });
