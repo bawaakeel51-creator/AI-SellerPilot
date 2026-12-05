@@ -51,8 +51,8 @@ function setup(overrides = {}, gemini = async () => Response.json({ candidates: 
   env.QUOTA_GATE = overrides.QUOTA_GATE ?? g.namespace;
   const calls = { provider: [], certs: 0 };
   globalThis.fetch = async (url, init) => {
-    if (String(url).includes('/cdn-cgi/access/certs')) { calls.certs++; return Response.json({ keys: [jwk] }); }
-    if (String(url).includes('generativelanguage.googleapis.com')) { calls.provider.push({ url: String(url), init }); return gemini(url, init); }
+    if (String(url) === 'https://' + TEAM + '/cdn-cgi/access/certs') { calls.certs++; return Response.json({ keys: [jwk] }); }
+    if (String(url) === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent') { calls.provider.push({ url: String(url), init }); return gemini(url, init); }
     throw new Error('Unexpected network call: ' + url);
   };
   return { env, calls, gate: g };
@@ -283,4 +283,17 @@ test('private studio assets fail closed without a verified Access JWT', async ()
   assert.equal(redirect.status, 302);
   assert.equal(redirect.headers.get('location'), base);
   assert.equal((await worker.fetch(new Request(base, { method: 'POST', headers }), env)).status, 404);
+});
+
+test('Worker transport mock rejects unconfigured destinations without counting calls', async () => {
+  const previous = globalThis.fetch;
+  try {
+    const { calls } = setup();
+    for (const url of ['https://example.test/cdn-cgi/access/certs', 'https://generativelanguage.googleapis.com/other']) {
+      await assert.rejects(globalThis.fetch(url), /Unexpected network call/);
+    }
+    assert.deepEqual(calls, { provider: [], certs: 0 });
+  } finally {
+    globalThis.fetch = previous;
+  }
 });
